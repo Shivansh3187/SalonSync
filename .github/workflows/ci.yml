@@ -1,0 +1,35 @@
+name: SalonSync verification
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 24, cache: npm}
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+        env: {MONGOMS_VERSION: 8.0.16}
+      - run: npm run build
+      - run: docker compose config -q
+      - name: Start the full demo stack
+        run: |
+          echo "DEMO_PASSWORD=$(openssl rand -hex 20)" >> "$GITHUB_ENV"
+      - run: docker compose up --build -d
+      - name: Wait for web readiness
+        run: curl --retry 60 --retry-delay 2 --retry-all-errors -fsS http://localhost:8080/health/ready
+      - run: npm run smoke
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
+      - name: Verify SMTP delivery and Kafka UI
+        run: |
+          curl --retry 30 --retry-all-errors -fsS http://localhost:8025/api/v1/messages | jq -e '.total > 0'
+          curl --retry 30 --retry-all-errors -fsS http://localhost:8081/actuator/health | jq -e '.status == "UP"'
+      - if: failure()
+        run: docker compose logs --tail=80
+      - if: always()
+        run: docker compose down -v
