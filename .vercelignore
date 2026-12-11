@@ -1,0 +1,13 @@
+.git
+.github
+.local
+.env*
+.vercel
+node_modules
+client/dist
+test-results
+coverage
+PROGRESS.md
+SalonSync.zip
+docs/screenshots
+*.log

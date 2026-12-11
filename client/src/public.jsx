@@ -38,6 +38,9 @@ export function Home() {
             Find your treatment, choose your specialist, and reserve a little time for yourself.
           </p>
           <BookLink>Find an appointment</BookLink>
+          {import.meta.env.VITE_PORTFOLIO === '1' && (
+            <p>Portfolio demo · All appointments and payments are simulated.</p>
+          )}
         </div>
         <div className="hero-note">
           <span /> By appointment

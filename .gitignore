@@ -6,3 +6,5 @@ dist/
 coverage/
 SalonSync.zip
 test-results/
+.vercel/
+.env.*.local

@@ -155,7 +155,10 @@ const db = {
   Counter,
 };
 async function connect(uri = config.mongo) {
-  await mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 });
+  await mongoose.connect(uri, {
+    serverSelectionTimeoutMS: 5000,
+    ...(config.portfolio && { dbName: 'salonsync_portfolio', maxPoolSize: 5 }),
+  });
   await Promise.all(Object.values(db).map((m) => m.init()));
 }
 const tx = (fn) =>

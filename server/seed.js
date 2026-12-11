@@ -36,7 +36,11 @@ const menu = [
   ['Bond repair', 'Care', 'A strengthening treatment and gentle finish.', 30, 125000],
 ];
 async function seed() {
-  const secret = process.env.DEMO_PASSWORD || localSecret('demo-password');
+  const secret =
+    process.env.DEMO_PASSWORD ||
+    (config.portfolio
+      ? require('node:crypto').randomBytes(32).toString('hex')
+      : localSecret('demo-password'));
   if (secret.length < 10) throw new Error('Demo password requires at least ten characters');
   const hash = await bcrypt.hash(secret, 12);
   return tx(async (s) => {
@@ -75,7 +79,7 @@ async function seed() {
         },
         s,
       );
-    for (let i = 1; i <= 12; i++) {
+    for (let i = 1; i <= (config.portfolio ? 2 : 12); i++) {
       const svc = services[i % services.length],
         employee = users[2 + (i % 3)],
         customer = users[1];
@@ -101,15 +105,7 @@ async function seed() {
         s,
       );
       const data = bookingData(a);
-      // Backdate the event envelope for historical seed projections before the transaction commits.
-      const record = async (type, d) => {
-        const event = await emit(s, type, a.id, users[0].id, d);
-        await require('./db').Outbox.updateOne(
-          { 'event.id': event.id },
-          { $set: { 'event.at': start.toISOString() } },
-          { session: s },
-        );
-      };
+      const record = (type, d) => emit(s, type, a.id, users[0].id, d, start);
       await record('appointment.created', data);
       await record('appointment.' + a.status, data);
       if (a.paymentStatus === 'paid') {

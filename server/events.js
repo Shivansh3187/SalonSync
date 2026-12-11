@@ -39,16 +39,23 @@ const schema = z.discriminatedUnion(
     }),
   ),
 );
-async function emit(session, type, key, actor, data) {
+const { project } = require('./projections');
+const { config } = require('./config');
+async function emit(session, type, key, actor, data, at = new Date()) {
   const event = schema.parse({
     id: randomUUID(),
     version: 1,
     type,
     key: String(key),
     actor: String(actor),
-    at: new Date().toISOString(),
+    at: at.toISOString(),
     data,
   });
+  if (config.portfolio) {
+    for (const group of ['audit', 'analytics', 'notifications'])
+      await project(group, event, session);
+    return event;
+  }
   const counter = await Counter.findByIdAndUpdate(
     'outbox',
     { $inc: { value: 1 } },

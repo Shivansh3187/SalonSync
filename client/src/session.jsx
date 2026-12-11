@@ -64,6 +64,19 @@ export function Provider({ children }) {
   }, [dark]);
   useEffect(() => {
     if (!session?.accessToken) return;
+    if (import.meta.env.VITE_PORTFOLIO === '1') {
+      const update = () => {
+        if (!document.hidden) setRevision((n) => n + 1);
+      };
+      const tick = setInterval(update, 30000);
+      const renewal = setTimeout(() => refresh().catch(() => {}), 14 * 60000);
+      document.addEventListener('visibilitychange', update);
+      return () => {
+        clearInterval(tick);
+        clearTimeout(renewal);
+        document.removeEventListener('visibilitychange', update);
+      };
+    }
     const socket = io({ auth: { token: session.accessToken } });
     let timer;
     const invalidate = () => {

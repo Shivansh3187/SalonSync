@@ -213,9 +213,10 @@ router.put('/hours', auth, allow('employee'), async (req, res) => {
     }),
   );
 });
-router.get('/notifications', auth, async (req, res) =>
-  res.json(await list(Notification, { user: req.user.id }, req.query)),
-);
+router.get('/notifications', auth, async (req, res) => {
+  if (require('./config').config.portfolio) await require('./processing').remindOne(req.user.id);
+  res.json(await list(Notification, { user: req.user.id }, req.query));
+});
 router.patch('/notifications/:id', auth, async (req, res) => {
   const n = await Notification.findOneAndUpdate(
     { _id: objectId.parse(req.params.id), user: req.user.id },
